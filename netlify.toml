@@ -6,10 +6,9 @@
   node_bundler = "esbuild"
 
 [[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/api/:splat"
+  from = "/directories"
+  to = "/directories.html"
   status = 200
-  force = true
 
 [[redirects]]
   from = "/*"

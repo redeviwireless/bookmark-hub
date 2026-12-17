@@ -16,7 +16,7 @@ Install Node.js and Netlify CLI, then run `npm install`, set `JWT_SECRET` to a r
 
 ## Brand and contact
 
-The project name **Bookmarkly** and custom bookmark-mark SVG are original starting assets; check domain and trademark availability before committing to the name. The footer currently uses `support@yourdomain.com` as a placeholder. After purchasing your domain, replace this address in `index.html` with a real mailbox/forwarder you configure with your email provider. A custom domain does not automatically create an email inbox.
+The project name **Bookmarkly** and custom bookmark-mark SVG are original starting assets; check domain and trademark availability before committing to the name. The footer and support link use `support.hyperplay.arcade@gmail.com`. To change it, edit the `EMAIL` value in your page footers (`index.html` and `directories.html`).
 
 The open graph image and favicon are `/brand-mark.svg`. The title, description, color theme, and support link are in `index.html`; visual styles are in `style.css`.
 
@@ -26,3 +26,13 @@ The open graph image and favicon are `/brand-mark.svg`. The title, description, 
 - Public listings are visible to everyone. This build has no moderation queue, per your request.
 - It is a straightforward directory MVP, not a search-engine ranking guarantee. Replace example-style promotional copy with your own final policies/terms before operating publicly. Consider adding rate limiting, abuse reporting, and backups if the directory grows.
 - Netlify Functions and persistent Blobs require a Netlify deployment; opening `index.html` directly from disk will show the interface but cannot run the API.
+
+## Pages
+
+- `/` (`index.html`): homepage. Shows only the 10 latest listings (or the 10 best matches for a search or keyword filter), plus long-form content and FAQ.
+- `/directories` (`directories.html`): every listing, 12 per page with pagination, search, keyword filters and sorting. Supports `?tag=Design&page=2&q=term`.
+- Reserved slugs that users cannot take: `directories`, `api`, `index`, `admin` and a few others (see `RESERVED` in `netlify/functions/api.mjs`).
+
+## Tracking
+
+Google Search Console verification meta tag and the Google Tag Manager container (`GTM-KFNBD4H4`) are in the `<head>` of both pages, with the GTM `noscript` fallback right after `<body>`.
