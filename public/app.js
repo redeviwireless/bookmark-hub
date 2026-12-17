@@ -20,7 +20,7 @@ async function api(path, options = {}) {
   if (state.token) h.Authorization = `Bearer ${state.token}`;
   const r = await fetch(`${API}${path}`, { ...options, headers: h });
   let d = {};
-  try { d = await r.json(); } catch { /* non-JSON response */ }
+  try { d = await r.json(); } catch { d = { error: `Server API not available (HTTP ${r.status}). Check that Netlify Functions are deployed.` }; if (r.ok) throw new Error(d.error); }
   if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
   return d;
 }

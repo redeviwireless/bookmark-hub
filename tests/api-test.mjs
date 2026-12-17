@@ -21,3 +21,10 @@ let sitemap=await (await pub(new Request('http://x/?kind=sitemap'))).text();asse
 assert.equal((await call('/bookmarks/'+id,{method:'DELETE',token})).status,200);sitemap=await (await pub(new Request('http://x/?kind=sitemap'))).text();assert.doesNotMatch(sitemap,/hireva-new/);assert.equal((await pub(new Request('http://x/?slug=hireva-new'))).status,404);
 let xss=await call('/bookmarks',{method:'POST',token,body:{...initial,slug:'safe',description:'This is a test description. <img src=x onerror=alert(1)><script>alert(1)</script>'}});assert.equal(xss.status,201);assert.doesNotMatch(xss.data.bookmark.description,/<script|onerror/);
 console.log('PASS: signup, public access, owner authorization, edit, slug change, limits, sitemap, deletion and XSS.');
+const {db}=await import('../netlify/lib/data.mjs');
+await db().setJSON('post:abc123',{id:'abc123',slug:'old-post',title:'Old post',contentHtml:'<p>Legacy guest post content</p>',ownerId:'x',createdAt:new Date().toISOString()});
+assert.ok((await call('/bookmarks')).data.bookmarks.some(b=>b.slug==='old-post'));
+for(const p of ['old-post','safe'])assert.equal((await pub(new Request('https://x.test/'+p))).status,200);
+assert.match(await (await pub(new Request('https://x.test/sitemap.xml'))).text(),/old-post/);
+assert.equal((await call('/health')).status,200);
+console.log('PASS: clean URLs, sitemap path, legacy posts, health.');
