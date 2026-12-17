@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+process.env.JWT_SECRET='this-is-only-a-test-secret';
+const {default:api}=await import('../netlify/functions/api.mjs');
+const {default:pub}=await import('../netlify/functions/public-page.mjs');
+async function call(path,{method='GET',body,token}={}){let r=await api(new Request('http://localhost/api'+path,{method,headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})}));return {status:r.status,data:await r.json()}}
+const signup=await call('/auth/signup',{method:'POST',body:{name:'Test User',email:'test@example.com',password:'password123'}});assert.equal(signup.status,201);const token=signup.data.token;
+const signup2=await call('/auth/signup',{method:'POST',body:{name:'Other User',email:'other@example.com',password:'password123'}});const other=signup2.data.token;
+const initial={type:'directory',title:'HireVA',url:'https://example.com',description:'A trusted business services listing for you.',slug:'hireva',category:'Services',imageUrl:'https://example.com/img.jpg',keywords:['VA','service']};
+let cr=await call('/bookmarks',{method:'POST',token,body:initial});assert.equal(cr.status,201);const id=cr.data.bookmark.id;
+assert.equal((await call('/bookmarks')).data.bookmarks.length,1);
+let page=await pub(new Request('https://bookmark-hub.netlify.app/.netlify/functions/public-page?slug=hireva'));assert.equal(page.status,200);assert.match(await page.text(),/HireVA/);
+let forbidden=await call('/bookmarks/'+id,{method:'PUT',token:other,body:initial});assert.equal(forbidden.status,403);
+assert.equal((await call('/bookmarks/'+id,{method:'DELETE',token:other})).status,403);
+let updated=await call('/bookmarks/'+id,{method:'PUT',token,body:{...initial,title:'HireVA updated',slug:'hireva-new',category:'Agency'}});assert.equal(updated.status,200);assert.equal(updated.data.bookmark.category,'Agency');
+assert.equal((await pub(new Request('http://x/?slug=hireva'))).status,404);assert.equal((await pub(new Request('http://x/?slug=hireva-new'))).status,200);
+let invalid=await call('/bookmarks',{method:'POST',token,body:{...initial,slug:'long',description:'x'.repeat(1001)}});assert.equal(invalid.status,400);
+invalid=await call('/bookmarks',{method:'POST',token,body:{...initial,slug:'links',description:'valid content plus links '+[1,2,3,4].map(i=>`<a href="https://ex${i}.com">link</a>`).join(' ')}});assert.equal(invalid.status,400);
+const guest={type:'guest',title:'Guest story',url:'',slug:'guest-story',description:'word '.repeat(2000),keywords:['news']};let post=await call('/bookmarks',{method:'POST',token,body:guest});assert.equal(post.status,201);
+invalid=await call('/bookmarks',{method:'POST',token,body:{...guest,slug:'guest-long',description:'word '.repeat(2001)}});assert.equal(invalid.status,400);
+let sitemap=await (await pub(new Request('http://x/?kind=sitemap'))).text();assert.match(sitemap,/hireva-new/);assert.match(sitemap,/guest-story/);
+assert.equal((await call('/bookmarks/'+id,{method:'DELETE',token})).status,200);sitemap=await (await pub(new Request('http://x/?kind=sitemap'))).text();assert.doesNotMatch(sitemap,/hireva-new/);assert.equal((await pub(new Request('http://x/?slug=hireva-new'))).status,404);
+let xss=await call('/bookmarks',{method:'POST',token,body:{...initial,slug:'safe',description:'This is a test description. <img src=x onerror=alert(1)><script>alert(1)</script>'}});assert.equal(xss.status,201);assert.doesNotMatch(xss.data.bookmark.description,/<script|onerror/);
+console.log('PASS: signup, public access, owner authorization, edit, slug change, limits, sitemap, deletion and XSS.');

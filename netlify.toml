@@ -1,26 +1,29 @@
 [build]
-  publish = "."
+  publish = "public"
   functions = "netlify/functions"
-
 [functions]
   node_bundler = "esbuild"
-
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
 [[redirects]]
   from = "/directories"
   to = "/directories.html"
   status = 200
-
+[[redirects]]
+  from = "/guest-posts"
+  to = "/guest-posts.html"
+  status = 200
 [[redirects]]
   from = "/sitemap.xml"
-  to = "/.netlify/functions/public?view=sitemap"
+  to = "/.netlify/functions/public-page?kind=sitemap"
   status = 200
-
 [[redirects]]
-  from = "/:slug"
-  to = "/.netlify/functions/public?slug=:slug"
+  from = "/robots.txt"
+  to = "/.netlify/functions/public-page?kind=robots"
   status = 200
-
 [[redirects]]
   from = "/*"
-  to = "/index.html"
+  to = "/.netlify/functions/public-page?slug=:splat"
   status = 200
