@@ -5,7 +5,7 @@ const HOME_LIMIT = 10;      // homepage shows only 10 listings
 const PER_PAGE = 12;        // directories page: listings per page
 const state = {
   user: null, token: localStorage.getItem('bm_token'), bookmarks: [], keywords: [],
-  slugTimer: null, activeTag: '', page: 1, onlyMine: false
+  slugTimer: null, activeTag: '', activeCategory: '', page: 1, onlyMine: false
 };
 const $ = s => document.querySelector(s);
 const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -110,10 +110,15 @@ $('#authForm').onsubmit = async e => {
 function openSubmit() {
   if (!state.user) { setAuthMode('signup'); openModal('#authModal'); return; }
   $('#bookmarkForm').reset(); $('#descriptionEditor').innerHTML = ''; $('#keywordPills').innerHTML = '';
-  state.keywords = []; $('#slugInput').value = ''; $('#slugStatus').textContent = 'Auto'; $('#slugStatus').className = 'slug-status';
+  state.keywords = []; $('#newBusinessCategoryWrap').hidden = true; $('#newBusinessCategory').required = false; updateCategoryOptions(); $('#slugInput').value = ''; $('#slugStatus').textContent = 'Auto'; $('#slugStatus').className = 'slug-status';
   $('#slugStatus').dataset.locked = ''; $('#bookmarkError').textContent = '';
   openModal('#submitModal');
 }
+$('#businessCategory').onchange = () => {
+  const custom = $('#businessCategory').value === '__new__';
+  $('#newBusinessCategoryWrap').hidden = !custom;
+  $('#newBusinessCategory').required = custom;
+};
 $('#slugPrefix').textContent = location.host + '/';
 $('#businessTitle').addEventListener('input', e => {
   if ($('#slugStatus').dataset.locked === 'true') return;
@@ -165,13 +170,14 @@ keywordInput.addEventListener('blur', () => { if (keywordInput.value.trim()) add
 
 $('#bookmarkForm').onsubmit = async e => {
   e.preventDefault();
-  const title = $('#businessTitle').value.trim(), url = e.currentTarget.url.value.trim(), slug = $('#slugInput').value, description = $('#descriptionEditor').innerHTML.trim();
+  const title = $('#businessTitle').value.trim(), url = e.currentTarget.url.value.trim(), imageUrl = e.currentTarget.imageUrl.value.trim(), category = $('#businessCategory').value === '__new__' ? $('#newBusinessCategory').value.trim() : $('#businessCategory').value, slug = $('#slugInput').value, description = $('#descriptionEditor').innerHTML.trim();
   if ($('#descriptionEditor').innerText.trim().length < 15) { $('#bookmarkError').textContent = 'Please add a little more detail (at least 15 characters).'; return; }
+  if (!category) { $('#bookmarkError').textContent = 'Please choose or add a business category.'; return; }
   if (!slug) { $('#bookmarkError').textContent = 'Please enter a valid bookmark slug.'; return; }
   const button = $('#publishButton'); button.disabled = true; button.textContent = 'Publishing…'; $('#bookmarkError').textContent = '';
   try {
-    const d = await api('/bookmarks', { method: 'POST', body: JSON.stringify({ title, url, description, keywords: state.keywords, slug }) });
-    state.bookmarks.unshift(d.bookmark); state.page = 1; state.activeTag = ''; state.onlyMine = false; $('#searchInput').value = '';
+    const d = await api('/bookmarks', { method: 'POST', body: JSON.stringify({ title, url, imageUrl, category, description, keywords: state.keywords, slug }) });
+    state.bookmarks.unshift(d.bookmark); state.page = 1; state.activeTag = ''; state.activeCategory = ''; state.onlyMine = false; $('#searchInput').value = ''; updateCategoryOptions(); renderChips();
     closeModal('#submitModal'); render(); toast('Your bookmark is live: /' + d.bookmark.slug);
     $('#explore')?.scrollIntoView({ behavior: 'smooth' });
   } catch (err) {
@@ -196,12 +202,32 @@ function sanitizeDescription(html) {
   return template.innerHTML;
 }
 
+function directoryCategory(bookmark) {
+  return (bookmark.category || (bookmark.keywords || [])[0] || 'Business').trim();
+}
+function categoryNames() {
+  const names = new Map();
+  state.bookmarks.forEach(b => { const value = directoryCategory(b); if (!names.has(value.toLocaleLowerCase())) names.set(value.toLocaleLowerCase(), value); });
+  return [...names.values()].sort((a, b) => a.localeCompare(b));
+}
+function updateCategoryOptions() {
+  const names = categoryNames(), filter = $('#directoryCategoryFilter'), picker = $('#businessCategory');
+  const selected = picker.value;
+  filter.replaceChildren(new Option('All categories', ''), ...names.map(name => new Option(name, name)));
+  const match = names.find(name => name.toLocaleLowerCase() === state.activeCategory.toLocaleLowerCase());
+  if (state.activeCategory && !match) filter.add(new Option(state.activeCategory, state.activeCategory));
+  filter.value = match || state.activeCategory;
+  picker.replaceChildren(new Option('Select a category', ''), ...names.map(name => new Option(name, name)), new Option('+ Add a new category', '__new__'));
+  if (selected) picker.value = selected;
+}
+
 function filtered() {
-  const q = $('#searchInput').value.toLowerCase().trim(), sort = $('#sortSelect').value, tag = state.activeTag.toLowerCase();
+  const q = $('#searchInput').value.toLowerCase().trim(), sort = $('#sortSelect').value, tag = state.activeTag.toLowerCase(), category = state.activeCategory.toLocaleLowerCase();
   const arr = state.bookmarks.filter(b => {
-    const hay = [b.title, b.description?.replace(/<[^>]*>/g, ' '), b.url, ...(b.keywords || [])].join(' ').toLowerCase();
+    const hay = [b.title, directoryCategory(b), b.description?.replace(/<[^>]*>/g, ' '), b.url, ...(b.keywords || [])].join(' ').toLowerCase();
     return (!q || hay.includes(q))
       && (!tag || (b.keywords || []).some(k => k.toLowerCase().includes(tag)))
+      && (!category || directoryCategory(b).toLocaleLowerCase() === category)
       && (!state.onlyMine || (state.user && b.ownerId === state.user.id));
   });
   if (sort === 'az') arr.sort((a, b) => a.title.localeCompare(b.title));
@@ -211,14 +237,65 @@ function filtered() {
 
 function buildCard(b) {
   const card = $('#bookmarkTemplate').content.firstElementChild.cloneNode(true);
-  card.querySelector('.business-avatar').textContent = (b.title || '?').trim().charAt(0).toUpperCase();
+  const avatar = card.querySelector('.business-avatar');
+  avatar.textContent = (b.title || '?').trim().charAt(0).toUpperCase();
+  const logo = document.createElement('img');
+  logo.alt = (b.title || 'Business') + ' logo';
+  logo.loading = 'lazy';
+  try {
+    const website = new URL(b.url);
+    const fallback = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(website.hostname) + '&sz=128';
+    let image = b.imageUrl ? new URL(b.imageUrl) : null;
+    logo.src = image && ['https:', 'http:'].includes(image.protocol) ? image.href : fallback;
+    logo.onerror = () => { if (logo.src !== fallback) logo.src = fallback; else logo.remove(); };
+    avatar.appendChild(logo);
+  } catch { /* Keep the initial if the image or website URL is invalid. */ }
   card.querySelector('.card-title').textContent = b.title;
-  card.querySelector('.card-category').textContent = ((b.keywords || [])[0] || 'Business').toUpperCase();
+  const categoryLink = card.querySelector('.card-category');
+  categoryLink.textContent = directoryCategory(b).toUpperCase();
+  categoryLink.href = '/directories?category=' + encodeURIComponent(directoryCategory(b));
   card.querySelector('.card-date').textContent = shortDate(b.createdAt);
   card.querySelector('.card-description').innerHTML = sanitizeDescription(b.description || '');
   card.querySelector('.card-keywords').innerHTML = (b.keywords || []).slice(0, 4).map(k => `<span>${esc(k)}</span>`).join('');
   const link = card.querySelector('.card-link'); link.href = b.url; link.removeAttribute('rel');
-  card.querySelector('.card-slug').textContent = '/' + b.slug;
+  const profile = card.querySelector('.card-slug');
+  profile.textContent = 'View profile · /' + b.slug;
+  profile.href = '/' + encodeURIComponent(b.slug);
+  const title = card.querySelector('.card-title');
+  const titleLink = document.createElement('a');
+  titleLink.href = profile.href; titleLink.textContent = b.title; title.replaceChildren(titleLink);
+  if (state.user && b.ownerId === state.user.id) {
+    const edit = document.createElement('button');
+    edit.type = 'button'; edit.className = 'edit-logo'; edit.textContent = 'Edit logo URL';
+    edit.onclick = async () => {
+      const value = prompt('Enter a public logo/image URL. Leave blank to use the website favicon.', b.imageUrl || '');
+      if (value === null) return;
+      edit.disabled = true;
+      try {
+        const result = await api('/bookmarks/' + encodeURIComponent(b.id) + '/image', { method: 'PUT', body: JSON.stringify({ imageUrl: value.trim() }) });
+        const index = state.bookmarks.findIndex(item => item.id === b.id);
+        if (index !== -1) state.bookmarks[index] = result.bookmark;
+        render(); toast('Business logo updated.');
+      } catch (error) { toast(error.message, true); edit.disabled = false; }
+    };
+    profile.insertAdjacentElement('afterend', edit);
+    const editCategory = document.createElement('button');
+    editCategory.type = 'button'; editCategory.className = 'edit-logo'; editCategory.textContent = 'Edit category';
+    editCategory.onclick = async () => {
+      const current = categoryNames();
+      const value = prompt('Choose an existing category by name or enter a new one.\nExisting: ' + current.join(', '), directoryCategory(b));
+      if (value === null) return;
+      if (!value.trim()) { toast('Please enter a category.', true); return; }
+      editCategory.disabled = true;
+      try {
+        const result = await api('/bookmarks/' + encodeURIComponent(b.id) + '/category', { method: 'PUT', body: JSON.stringify({ category: value.trim() }) });
+        const index = state.bookmarks.findIndex(item => item.id === b.id);
+        if (index !== -1) state.bookmarks[index] = result.bookmark;
+        updateCategoryOptions(); render(); toast('Business category updated.');
+      } catch (error) { toast(error.message, true); editCategory.disabled = false; }
+    };
+    edit.insertAdjacentElement('afterend', editCategory);
+  }
   const save = card.querySelector('.card-save');
   save.onclick = () => {
     if (!state.user) { setAuthMode('signup'); openModal('#authModal'); return; }
@@ -265,6 +342,7 @@ function syncUrl() {
   if (PAGE !== 'directories') return;
   const p = new URLSearchParams();
   if (state.activeTag) p.set('tag', state.activeTag);
+  if (state.activeCategory) p.set('category', state.activeCategory);
   if (state.page > 1) p.set('page', state.page);
   const q = $('#searchInput').value.trim(); if (q) p.set('q', q);
   history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
@@ -298,6 +376,7 @@ function render() {
 
 $('#searchInput').addEventListener('input', () => { state.page = 1; render(); });
 $('#sortSelect').onchange = () => { state.page = 1; render(); };
+$('#directoryCategoryFilter').onchange = e => { state.activeCategory = e.target.value; state.page = 1; render(); };
 $('#tagFilter').onclick = e => {
   const b = e.target.closest('[data-tag]'); if (!b) return;
   state.activeTag = b.dataset.tag; state.page = 1; render();
@@ -317,7 +396,7 @@ if (myToggle) myToggle.onclick = () => {
 async function loadBookmarks() {
   try {
     const d = await api('/bookmarks'); state.bookmarks = d.bookmarks || [];
-    renderChips(); render();
+    updateCategoryOptions(); renderChips(); render();
   } catch (e) {
     $('#bookmarkGrid').innerHTML = '<div class="loading-state">Couldn’t load bookmarks. Please refresh to try again.</div>';
   }
@@ -332,21 +411,12 @@ async function init() {
   const params = new URLSearchParams(location.search);
   if (PAGE === 'directories') {
     state.activeTag = params.get('tag') || '';
+    state.activeCategory = params.get('category') || '';
     state.page = Math.max(1, parseInt(params.get('page'), 10) || 1);
     $('#searchInput').value = params.get('q') || '';
   }
   syncNav();
   await loadBookmarks();
-  // A public bookmark address such as /my-business highlights that listing on the home page
-  if (PAGE === 'home') {
-    const slug = location.pathname.replace(/^\//, '').replace(/\/$/, '');
-    if (slug && slug !== 'index.html') {
-      const target = state.bookmarks.find(b => b.slug === slug);
-      if (target) {
-        $('#searchInput').value = target.title; render();
-        setTimeout(() => document.querySelector('.bookmark-card')?.scrollIntoView({ behavior: 'smooth' }), 200);
-      }
-    }
-  }
+
 }
 init();

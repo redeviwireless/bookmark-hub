@@ -36,3 +36,21 @@ The open graph image and favicon are `/brand-mark.svg`. The title, description, 
 ## Tracking
 
 Google Search Console verification meta tag and the Google Tag Manager container (`GTM-KFNBD4H4`) are in the `<head>` of both pages, with the GTM `noscript` fallback right after `<body>`.
+
+## Public business profiles and sitemap
+
+Each new listing can include an optional direct HTTP(S) logo/image URL. It is displayed on listing cards and the public profile at `https://yourdomain.com/your-business-slug`. Existing listings without an image URL try the business website's favicon via Google's favicon service; if it cannot load, the business initial is shown. Image URLs must be publicly accessible and allow embedding; the application does not host or upload images. Signed-in listing owners can use “Edit logo URL” on their own cards to add or change the image for existing listings, or clear it to use the favicon fallback.
+
+`/sitemap.xml` is generated from the current published listings in Netlify Blobs on each request, so new public slugs appear automatically. Profiles are rendered on the server with a canonical URL, description and Open Graph metadata; missing profiles return HTTP 404. The public profile displays the saved description as plain text. Set the optional `SITE_URL` environment variable to your preferred canonical site origin (for example `https://example.com`) if using a custom domain; otherwise Netlify's `URL` is used. Submit `https://yourdomain.com/sitemap.xml` to Google Search Console after deployment. Netlify Functions and Blobs are required for profiles and the sitemap.
+
+## Guest posts
+
+Open `/guest-posts.html` to browse guest posts or sign in and publish one. The guest-post editor supports text formatting, headings, lists, image URLs and at most **four links in the article content**. Cover images and in-content images use externally hosted HTTP(S) URLs (the site does not upload or host them). Each post accepts up to **eight keywords**, an SEO meta title, meta description, and a category. Authors can select a shared existing category or create one by publishing a post; other authors can then select it. Categories can also be filtered on the public posts page.
+
+Posts and business listings share one slug namespace. Each guest post has a unique public URL at `/<slug>`, a server-rendered article with per-post title, description, keyword and Open Graph tags, and an entry in the dynamic sitemap. Article links are emitted as direct links without a `rel` attribute. Published posts appear immediately; this version does not include moderation or a post-editing workflow. Netlify deployment must install the updated `@netlify/blobs` dependency; conditional writes are used to reserve slugs and update public indexes safely. Deploy to Netlify and test using real Blobs before launching.
+
+## Business directory categories
+
+When publishing a business, choose an existing public directory category or add a new one for other authors to select. The homepage and directory have category filters, and the search also matches category names. Business profile categories link back to the filtered directory. Listing owners can change the category from their own card. Older listings without an explicit category continue to use their first keyword, or “Business” if they have none; owners may update them. Directory and guest-post category lists are maintained separately.
+
+For guest posts, the featured image URL has a preview in the editor and the image appears on the guest-post card, homepage card, and public article. Use a direct, publicly accessible HTTP(S) image URL; sites that block image embedding may not display it.
