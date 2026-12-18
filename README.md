@@ -36,8 +36,7 @@ Install Node.js 20 or later. Run `npm ci`, set `JWT_SECRET`, then run `npx netli
 - `_old-unused/` holds outdated root-level files from the earlier ZIP; Netlify publishes only `public/`.
 - If you use a custom domain, set `SITE_URL` in Netlify and replace `https://bookmark-hub.netlify.app` in the three HTML files in `public/`.
 
-## Photo credits (v5)
+## Images and links (v6)
 
-Pages now use free-to-use photos hosted on Unsplash and Pexels (the local SVGs in `public/img/` stay as automatic fallbacks if a remote image fails). Photographers: XPS, Austin Distel, Kevin Canlas, Alexa Williams, Tim Mossholder, daan evers, Vitaly Gariev (Unsplash License) and Pexels contributors (Pexels License). Hotlinking from images.unsplash.com / images.pexels.com is permitted by both services; for the fastest and most reliable site you can download them into `public/img/` and point the `<img>` tags there.
-
-(v6) Image count reduced: homepage 3, directories 2, guest posts 2. Links carry no rel attribute (dofollow).
+- Pages now use only a few local graphic illustrations from `public/img/` (no Unsplash/Pexels hotlinks, so no photo credits are needed). Replace any file with your own using the same name.
+- Outbound links in directories and guest posts are **dofollow**: no `rel` attribute is added, and any `rel` a user types is stripped by the sanitizer. Links still open in a new tab (`target="_blank"`).
