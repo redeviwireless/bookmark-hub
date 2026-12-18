@@ -35,3 +35,7 @@ Install Node.js 20 or later. Run `npm ci`, set `JWT_SECRET`, then run `npx netli
 - **Images:** local illustrations live in `public/img/`. Replace any file with a photo of your own using the same name (or edit the `<img>` tags).
 - `_old-unused/` holds outdated root-level files from the earlier ZIP; Netlify publishes only `public/`.
 - If you use a custom domain, set `SITE_URL` in Netlify and replace `https://bookmark-hub.netlify.app` in the three HTML files in `public/`.
+
+## Photo credits (v5)
+
+Pages now use free-to-use photos hosted on Unsplash and Pexels (the local SVGs in `public/img/` stay as automatic fallbacks if a remote image fails). Photographers: XPS, Austin Distel, Kevin Canlas, Alexa Williams, Tim Mossholder, daan evers, Vitaly Gariev (Unsplash License) and Pexels contributors (Pexels License). Hotlinking from images.unsplash.com / images.pexels.com is permitted by both services; for the fastest and most reliable site you can download them into `public/img/` and point the `<img>` tags there.
