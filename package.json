@@ -7,8 +7,8 @@
   "dependencies": {
     "@netlify/blobs": "^10.7.13",
     "domutils": "^4.1.2",
-    "htmlparser2": "^12.0.0",
-    "sanitize-html": "^2.19.0"
+    "htmlparser2": "8.0.2",
+    "sanitize-html": "2.17.0"
   },
   "scripts": {
     "test": "node --no-warnings --experimental-loader ./tests/mock-loader.mjs ./tests/api-test.mjs"
