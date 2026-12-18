@@ -39,3 +39,5 @@ Install Node.js 20 or later. Run `npm ci`, set `JWT_SECRET`, then run `npx netli
 ## Photo credits (v5)
 
 Pages now use free-to-use photos hosted on Unsplash and Pexels (the local SVGs in `public/img/` stay as automatic fallbacks if a remote image fails). Photographers: XPS, Austin Distel, Kevin Canlas, Alexa Williams, Tim Mossholder, daan evers, Vitaly Gariev (Unsplash License) and Pexels contributors (Pexels License). Hotlinking from images.unsplash.com / images.pexels.com is permitted by both services; for the fastest and most reliable site you can download them into `public/img/` and point the `<img>` tags there.
+
+(v6) Image count reduced: homepage 3, directories 2, guest posts 2. Links carry no rel attribute (dofollow).

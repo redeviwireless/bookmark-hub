@@ -285,3 +285,4 @@
 .public-header .brand{display:flex;align-items:center;gap:10px;font-weight:800}.public-header .brand-icon{width:32px;height:32px}
 .public-footer a{color:#2b694c;font-weight:700}
 @media(max-width:650px){.photo-feature.reverse{grid-template-columns:1fr}.photo-feature.reverse>img{order:0}.wide-figure img{aspect-ratio:3/2}}
+.photo-feature.text-only,.photo-feature.text-only.reverse{grid-template-columns:1fr;max-width:820px;gap:0;padding-bottom:40px}

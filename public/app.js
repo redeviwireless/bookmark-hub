@@ -218,7 +218,7 @@ function sanitizeContent(html, type) {
     if (!allowed.has(n.tagName)) { n.replaceWith(...n.childNodes); return; }
     const href = n.getAttribute('href'), src = n.getAttribute('src'), alt = n.getAttribute('alt'), lt = n.getAttribute('type');
     [...n.attributes].forEach(a => n.removeAttribute(a.name));
-    if (n.tagName === 'A') { const u = httpUrl(href); if (u) { n.href = u; n.target = '_blank'; n.rel = 'noopener noreferrer ugc nofollow'; } else n.replaceWith(...n.childNodes); }
+    if (n.tagName === 'A') { const u = httpUrl(href); if (u) { n.href = u; n.target = '_blank'; n.removeAttribute('rel'); } else n.replaceWith(...n.childNodes); }
     if (n.tagName === 'IMG') { const u = httpUrl(src); if (u) { n.src = u; n.alt = (alt || '').slice(0, 160); n.referrerPolicy = 'no-referrer'; } else n.remove(); }
     if (n.tagName === 'OL' && LIST_TYPES.includes(lt)) n.setAttribute('type', lt);
   });
