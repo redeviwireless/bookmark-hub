@@ -14,7 +14,8 @@ assert.equal((await call('/bookmarks/'+id,{method:'DELETE',token:other})).status
 let updated=await call('/bookmarks/'+id,{method:'PUT',token,body:{...initial,title:'HireVA updated',slug:'hireva-new',category:'Agency'}});assert.equal(updated.status,200);assert.equal(updated.data.bookmark.category,'Agency');
 assert.equal((await pub(new Request('http://x/?slug=hireva'))).status,404);assert.equal((await pub(new Request('http://x/?slug=hireva-new'))).status,200);
 let invalid=await call('/bookmarks',{method:'POST',token,body:{...initial,slug:'long',description:'x'.repeat(1001)}});assert.equal(invalid.status,400);
-invalid=await call('/bookmarks',{method:'POST',token,body:{...initial,slug:'links',description:'valid content plus links '+[1,2,3,4].map(i=>`<a href="https://ex${i}.com">link</a>`).join(' ')}});assert.equal(invalid.status,400);
+invalid=await call('/bookmarks',{method:'POST',token,body:{...initial,slug:'links',description:'valid content with a link https://spam.example.com inside it'}});assert.equal(invalid.status,400);
+const stripped=await call('/bookmarks',{method:'POST',token,body:{...initial,slug:'strip-links',description:'Plain <b>bold</b> text with <a href="https://x.com">anchor</a> and <h2>head</h2><img src="https://x.com/a.png">'}});assert.equal(stripped.status,201);assert.doesNotMatch(stripped.data.bookmark.description,/<a |<h2|<img/);assert.match(stripped.data.bookmark.description,/<strong>bold<\/strong>|<b>bold<\/b>/);
 const guest={type:'guest',title:'Guest story',url:'',slug:'guest-story',description:'word '.repeat(2000),keywords:['news']};let post=await call('/bookmarks',{method:'POST',token,body:guest});assert.equal(post.status,201);
 invalid=await call('/bookmarks',{method:'POST',token,body:{...guest,slug:'guest-long',description:'word '.repeat(2001)}});assert.equal(invalid.status,400);
 let sitemap=await (await pub(new Request('http://x/?kind=sitemap'))).text();assert.match(sitemap,/hireva-new/);assert.match(sitemap,/guest-story/);
@@ -28,3 +29,26 @@ for(const p of ['old-post','safe'])assert.equal((await pub(new Request('https://
 assert.match(await (await pub(new Request('https://x.test/sitemap.xml'))).text(),/old-post/);
 assert.equal((await call('/health')).status,200);
 console.log('PASS: clean URLs, sitemap path, legacy posts, health.');
+
+// ---- v3: directory fields, rich guest posts, 4-link limit, featured image ----
+const dir={...initial,slug:'full-dir',url:'https://biz.example.com',address:'12 Main St',zip:'10001',phone:'+1 (555) 123-4567',email:'Hello@Biz.com',services:['SEO','Web design','seo']};
+let d1=await call('/bookmarks',{method:'POST',token,body:dir});assert.equal(d1.status,201);
+assert.equal(d1.data.bookmark.email,'hello@biz.com');assert.deepEqual(d1.data.bookmark.services,['SEO','Web design']);assert.equal(d1.data.bookmark.zip,'10001');
+for(const bad of [{zip:'!!'},{phone:'abc'},{email:'nope'}])assert.equal((await call('/bookmarks',{method:'POST',token,body:{...dir,slug:'bad-'+Object.keys(bad)[0],...bad}})).status,400);
+let dp=await (await pub(new Request('https://x.test/full-dir'))).text();assert.match(dp,/12 Main St, 10001/);assert.match(dp,/tel:\+15551234567/);assert.match(dp,/mailto:hello@biz.com/);assert.match(dp,/service-tags/);assert.match(dp,/LocalBusiness/);
+const links=n=>Array.from({length:n},(_,i)=>`<a href="https://l${i}.com">key${i}</a>`).join(' ');
+const body=`<h2>Two</h2><h3>Three</h3><h4>Four</h4><h5>Five</h5><ol type="a"><li>one</li><li>two</li></ol><ol type="x"><li>bad</li></ol><ul><li>dot</li></ul><p>Intro text here ok <img src="https://img.example.com/1.jpg" alt="one"> middle <img src="https://img.example.com/2.jpg" alt="two"> ${links(4)}</p><script>alert(1)</script><img src="javascript:alert(1)"><img src="/relative.png">`;
+const g={type:'guest',title:'My Rich Post',slug:'rich-post',description:body,excerpt:'Short card text',imageUrl:'https://img.example.com/feature.jpg',keywords:['seo'],url:'https://ignored.example.com'};
+let g1=await call('/bookmarks',{method:'POST',token,body:g});assert.equal(g1.status,201,JSON.stringify(g1.data));
+const gd=g1.data.bookmark;assert.equal(gd.url,'');assert.equal(gd.excerpt,'Short card text');assert.equal(gd.imageUrl,'https://img.example.com/feature.jpg');
+for(const t of ['<h2>','<h3>','<h4>','<h5>','<ol type="a">','<ul>'])assert.ok(gd.description.includes(t),t);
+assert.doesNotMatch(gd.description,/type="x"|<script|javascript:|relative\.png/);assert.equal((gd.description.match(/<img /g)||[]).length,2);
+let gp=await (await pub(new Request('https://x.test/rich-post'))).text();assert.match(gp,/<h1>My Rich Post<\/h1>/);assert.match(gp,/post-hero/);assert.match(gp,/feature\.jpg/);assert.match(gp,/Article/);assert.doesNotMatch(gp,/Visit website/);
+assert.equal((await call('/bookmarks',{method:'POST',token,body:{...g,slug:'five-links',description:'Five links in this post. '+links(5)}})).status,400);
+assert.equal((await call('/bookmarks',{method:'POST',token,body:{...g,slug:'bare-links',description:'Four anchors '+links(4)+' plus bare https://extra.example.com'}})).status,400);
+assert.equal((await call('/bookmarks',{method:'POST',token,body:{...g,slug:'bad-feature',imageUrl:'ftp://x'}})).status,400);
+// one account, many items of both types
+const mine=(await call('/bookmarks')).data.bookmarks.filter(b=>b.ownerId===signup.data.user.id);assert.ok(mine.filter(b=>b.type==='guest').length>=2&&mine.filter(b=>b.type==='directory').length>=2);
+// editing a guest post keeps its type and cannot become a directory
+const ed=await call('/bookmarks/'+gd.id,{method:'PUT',token,body:{...g,type:'directory',title:'Renamed post'}});assert.equal(ed.status,200);assert.equal(ed.data.bookmark.type,'guest');
+console.log('PASS: directory fields, rich guest posts, link/image limits, featured image, both types per user.');

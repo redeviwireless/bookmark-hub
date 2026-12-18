@@ -1,6 +1,10 @@
 # Bookmark Hub — Netlify directory and guest posts
 
-Business directory, browser-saved bookmarks, and guest posts. Public directory profiles and guest posts do not require a login. Authors sign in to create, edit, or delete their own content. A listing's website counts as one of the directory's four permitted links, along with links in its description. Directory descriptions are limited to 1,000 text characters; guest posts are limited to 2,000 words. The API enforces the limits too.
+Business directories, browser-saved bookmarks, and guest posts. Public pages need no login. One registered account can publish **both** guest posts and directories, as many of each as it wants (**Create** menu in the header).
+
+**Guest posts** — title (becomes the page's H1), featured image URL, short description for the blog-style card, and a rich editor: H2–H5 headings, bold/italic/underline, bullet, numbered (1.), lettered (a. / A.) and roman (i.) lists, quotes, images from URLs anywhere in the text (max 20), and up to 4 links per post (put them on keywords). No website field. Max 2,000 words.
+
+**Directories** — business website (directories only), address, zip code, contact number, business email, services (shown as tags), optional logo/photo, and a description editor with bold only. Links are not allowed inside the description. Max 1,000 characters.
 
 ## Deploy and retain existing listings
 
@@ -19,6 +23,15 @@ Install Node.js 20 or later. Run `npm ci`, set `JWT_SECRET`, then run `npx netli
 - Edit controls appear on your own cards on the directory/home or guest-post page. All form fields are prefilled. A changed slug makes the old URL unavailable.
 - A deleted record disappears from the app and dynamic sitemap without needing a new Netlify deployment. Netlify itself hosts the functions and site; deletion removes the stored record, not the whole deployment. Search-engine caches are outside the site's control.
 - Favorites are stored in the current browser, not synchronized across devices or accounts.
-- New category and optional image URL fields are available on both content types. Use images you have permission to display. The work images are credited to XPS and Austin Distel on Unsplash; it is illustrative, not a claim about any listing.
+- Category, keywords and image URL fields are available on both types (for guest posts the image is the featured image). Use images you have permission to display.
 - Records from the original ZIP with no type are treated as directories. Ownership uses the existing `ownerId`. Data from other schemas may need a migration.
 - Unmoderated user-generated content can be abused. Add abuse reporting, moderation, rate limiting, email verification, regular backups, and an account-recovery process before a public launch. Public URLs and search visibility are not ranking guarantees.
+
+## SEO, logo and sitemap (v4)
+
+- **Logo / favicon:** `public/favicon.ico`, `favicon-48x48.png`, `favicon-96x96.png`, `favicon-192x192.png`, `apple-touch-icon.png`, `logo-512.png` and `brand-mark.svg` are linked from every page, including dynamic post and listing pages. Google reads the search-result icon from these `<link rel="icon">` tags (48x48 multiples) and from `WebSite` structured data with the name "Bookmark Hub"; it can take days or weeks to refresh.
+- **Dynamic pages:** each post or listing is served by `netlify/functions/public-page.mjs`. Its `<title>` is the post title, its meta description is the post's short description (falls back to the start of the text), and its meta keywords come from the post keywords (plus services/category for directories). Directories now have an optional short description field too.
+- **Sitemap:** `/sitemap.xml` lists the home page, directories, guest posts and every record with `lastmod`, plus the logo and each record's image (image sitemap). `/robots.txt` points to it.
+- **Images:** local illustrations live in `public/img/`. Replace any file with a photo of your own using the same name (or edit the `<img>` tags).
+- `_old-unused/` holds outdated root-level files from the earlier ZIP; Netlify publishes only `public/`.
+- If you use a custom domain, set `SITE_URL` in Netlify and replace `https://bookmark-hub.netlify.app` in the three HTML files in `public/`.
