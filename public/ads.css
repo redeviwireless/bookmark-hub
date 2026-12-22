@@ -8,9 +8,4 @@
 .ad-create-layout{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:24px;align-items:start}
 .ad-create-rail{width:160px;margin:30px 0 0}
 .ad-create-rail:empty{margin:0}
-.ad-consent{position:fixed;z-index:1000;bottom:16px;left:16px;right:16px;margin:auto;max-width:720px;padding:16px 20px;background:#fff;border:1px solid #d5ded4;border-radius:12px;box-shadow:0 8px 35px #0003;color:#202821;font:14px/1.5 Arial,sans-serif}
-.ad-consent[hidden]{display:none}
-.ad-consent p{margin:0 0 12px}.ad-consent>div{display:flex;gap:10px;flex-wrap:wrap}
-.ad-consent button,.ad-settings{border:1px solid #2b694c;border-radius:6px;padding:8px 12px;background:#fff;color:#1c5239;font:inherit;cursor:pointer}
-.ad-consent button[data-consent="accepted"]{background:#2b694c;color:white}.ad-settings{display:block;margin:16px auto;font-size:12px}
 @media(max-width:760px){.ad-leaderboard{display:none}.ad-create-layout{display:flex;flex-direction:column}.ad-create-layout form{width:100%}.ad-create-rail{align-self:center;margin:20px 0}}

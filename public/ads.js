@@ -1,36 +1,13 @@
-/* Ad placements. No ad-network code runs until the visitor chooses Allow ads. */
+/* Ad placements. Ads load automatically; use a compliant CMP if required. */
 (() => {
   'use strict';
-  const KEY = 'bookmark-hub-ad-consent-v1';
   const nativeId = '955b09901119d05067a8fedca204b848';
-  let consent = null, started = false;
-  try { consent = localStorage.getItem(KEY); } catch (_) {}
+  let started = false;
   const script = (src, async = true) => {
     const el = document.createElement('script');
     el.async = async; el.dataset.cfasync = 'false'; el.src = src;
     document.body.append(el);
   };
-  const showSettings = () => { panel.hidden = false; };
-  const panel = document.createElement('section');
-  panel.className = 'ad-consent'; panel.hidden = true;
-  panel.setAttribute('aria-label', 'Advertising preferences');
-  panel.innerHTML = '<p>We use third-party ads, which may use cookies or similar technologies. You can allow or decline ad loading on this device.</p><div><button type="button" data-consent="declined">Decline ads</button><button type="button" data-consent="accepted">Allow ads</button></div>';
-  document.body.append(panel);
-  const settings = document.createElement('button');
-  settings.type = 'button'; settings.className = 'ad-settings'; settings.textContent = 'Advertising preferences';
-  settings.addEventListener('click', showSettings);
-  (document.querySelector('footer') || document.body).append(settings);
-  panel.addEventListener('click', e => {
-    const choice = e.target.closest('button[data-consent]')?.dataset.consent;
-    if (!choice) return;
-    const mustReload = started && choice === 'declined';
-    if (mustReload && !window.confirm('Turning ads off reloads this page. Unsaved changes will be lost. Continue?')) return;
-    try { localStorage.setItem(KEY, choice); } catch (_) {}
-    consent = choice; panel.hidden = true;
-    // A reload is required to remove network scripts that have already executed.
-    if (mustReload) { location.reload(); return; }
-    if (choice === 'accepted') start();
-  });
   const label = slot => {
     const el = document.createElement('span'); el.className = 'ad-label'; el.textContent = 'Advertisement'; slot.append(el);
   };
@@ -78,5 +55,5 @@
     new MutationObserver(() => watchSlots()).observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['class']});
     window.addEventListener('resize', watchSlots, {passive:true});
   }
-  if (consent === 'accepted') start(); else if (consent !== 'declined') showSettings();
+  start();
 })();
