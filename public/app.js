@@ -32,7 +32,7 @@ $('#submitMount').innerHTML = `
 <button class="modal-close" id="closeSubmit" aria-label="Close">${ic('close')}</button>
 <span class="eyebrow green-eyebrow" id="submitEyebrow"></span>
 <h2 id="submitTitle"></h2><p class="modal-sub" id="submitSub"></p>
-<form id="bookmarkForm" data-type="directory" novalidate>
+<div class="ad-create-layout"><form id="bookmarkForm" data-type="directory" novalidate>
   <input type="hidden" id="contentType" name="type" value="directory">
   <div class="type-switch" id="typeSwitch" role="tablist" aria-label="Content type">
     <button type="button" role="tab" data-type="guest">${ic('pen')} Guest post</button>
@@ -104,7 +104,7 @@ $('#submitMount').innerHTML = `
   <div class="form-error" id="bookmarkError"></div>
   <button class="btn btn-primary btn-full" type="submit" id="publishButton">Publish now</button>
   <p class="publish-note">No approval queue. Your page is visible as soon as you publish.</p>
-</form></div></div>`;
+</form><aside class="ad-placement ad-create-rail" data-ad="skyscraper" aria-label="Advertisement"></aside></div></div></div>`;
 
 async function api(path, options = {}) {
   const h = { 'Content-Type': 'application/json', ...(options.headers || {}) };

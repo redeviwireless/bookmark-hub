@@ -52,3 +52,12 @@ const mine=(await call('/bookmarks')).data.bookmarks.filter(b=>b.ownerId===signu
 // editing a guest post keeps its type and cannot become a directory
 const ed=await call('/bookmarks/'+gd.id,{method:'PUT',token,body:{...g,type:'directory',title:'Renamed post'}});assert.equal(ed.status,200);assert.equal(ed.data.bookmark.type,'guest');
 console.log('PASS: directory fields, rich guest posts, link/image limits, featured image, both types per user.');
+// Ad assets are present on real content pages but absent from error pages.
+for (const html of [dp, gp]) {
+  assert.match(html, /src="\/ads\.js"/);
+  assert.match(html, /data-ad="leaderboard"/);
+  assert.match(html, /data-ad="native"/);
+}
+const notFound = await (await pub(new Request('https://x.test/not-found-for-ad-test'))).text();
+assert.doesNotMatch(notFound, /src="\/ads\.js"|data-ad=/);
+console.log('PASS: ads on dynamic listing and post pages, not error pages.');

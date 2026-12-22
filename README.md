@@ -40,3 +40,9 @@ Install Node.js 20 or later. Run `npm ci`, set `JWT_SECRET`, then run `npx netli
 
 - Pages now use only a few local graphic illustrations from `public/img/` (no Unsplash/Pexels hotlinks, so no photo credits are needed). Replace any file with your own using the same name.
 - Outbound links in directories and guest posts are **dofollow**: no `rel` attribute is added, and any `rel` a user types is stripped by the sanitizer. Links still open in a new tab (`target="_blank"`).
+
+## Advertising setup and checks
+
+The published site is `public/`. It includes the supplied popunder and social-bar tags, the 4:1 native widget on the home, directory, guest-post and public detail pages, a 728×90 banner on wide screens, and a 160×600 banner alongside creation forms (below the form on narrow screens). Banner tags run in separate frames so their `atOptions` values do not overwrite each other. Slots are labelled and do not cover form controls. Social/referral parameters do not change which tags load. Error pages have no ads.
+
+Visitors must choose **Allow ads** before ad tags load; they can change the choice through **Advertising preferences** in the footer. Declining after allowing reloads the page to stop already-loaded scripts. This basic choice is not a certified consent management platform: obtain legal advice and install a compliant CMP if required by applicable privacy laws or the ad network. Third-party scripts can access the page and visitor data; verify you trust the ad provider and its domains before deploying. Deploy only to an approved domain, verify all placements with the ad network, and use genuine traffic. Ad blockers, browsers, consent, social in-app browsers, network approval and provider rules can affect delivery. No placement guarantees fill, CPM, revenue, or account approval. Do not click your own ads or generate artificial traffic.
