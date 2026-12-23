@@ -32,7 +32,7 @@ $('#submitMount').innerHTML = `
 <button class="modal-close" id="closeSubmit" aria-label="Close">${ic('close')}</button>
 <span class="eyebrow green-eyebrow" id="submitEyebrow"></span>
 <h2 id="submitTitle"></h2><p class="modal-sub" id="submitSub"></p>
-<div class="ad-create-layout"><form id="bookmarkForm" data-type="directory" novalidate>
+<div><form id="bookmarkForm" data-type="directory" novalidate>
   <input type="hidden" id="contentType" name="type" value="directory">
   <div class="type-switch" id="typeSwitch" role="tablist" aria-label="Content type">
     <button type="button" role="tab" data-type="guest">${ic('pen')} Guest post</button>
@@ -61,6 +61,8 @@ $('#submitMount').innerHTML = `
     <label>Short description <span class="label-hint" id="dirExcerptCount">0 / 200</span>
       <textarea name="excerpt" id="dirExcerptInput" maxlength="200" rows="2" placeholder="One or two sentences used on the listing card and as the page's search description. Leave empty to use the start of your description."></textarea></label>
   </fieldset>
+
+  <div class="form-ad-target" id="submitAdTarget"></div>
 
   <div class="editor-head"><span id="descriptionLabel" class="editor-label">Description</span><span class="label-hint" id="contentCount"></span></div>
   <div class="editor-toolbar" role="toolbar" aria-label="Text formatting" id="editorToolbar">
@@ -104,7 +106,8 @@ $('#submitMount').innerHTML = `
   <div class="form-error" id="bookmarkError"></div>
   <button class="btn btn-primary btn-full" type="submit" id="publishButton">Publish now</button>
   <p class="publish-note">No approval queue. Your page is visible as soon as you publish.</p>
-</form><aside class="ad-placement ad-create-rail" data-ad="skyscraper" aria-label="Advertisement"></aside></div></div></div>`;
+  <aside class="form-sponsored" aria-label="Sponsored link"><span>Sponsored</span><a href="https://arwf.org/4/1509562aa713929649a1a1b44c144a9c" target="_blank" rel="sponsored nofollow noopener noreferrer">Visit a sponsored offer ↗</a></aside>
+</form></div></div></div>`;
 
 async function api(path, options = {}) {
   const h = { 'Content-Type': 'application/json', ...(options.headers || {}) };
@@ -122,8 +125,24 @@ function slugify(x) {
 function shortDate(v) {
   try { return new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' }).format(new Date(v)); } catch { return ''; }
 }
-function openModal(id) { $(id).classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
-function closeModal(id) { $(id).classList.add('hidden'); document.body.style.overflow = ''; }
+// Reuse the page's single native unit: the provider identifies it by a fixed ID.
+// Never create duplicate provider containers or force an ad refresh.
+const nativeAd = document.querySelector('main [data-ad="native"]');
+const nativeAdHome = document.createComment('native ad home');
+if (nativeAd) nativeAd.before(nativeAdHome);
+function openModal(id) {
+  const modal = $(id);
+  modal.classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  const target = modal.querySelector('.form-ad-target');
+  if (target && nativeAd) target.append(nativeAd);
+}
+function closeModal(id) {
+  const modal = $(id);
+  if (nativeAd && modal.contains(nativeAd) && nativeAdHome.parentNode) nativeAdHome.after(nativeAd);
+  modal.classList.add('hidden');
+  document.body.style.overflow = '';
+}
 
 /* ---------- navigation / auth UI ---------- */
 function bindOpeners() {

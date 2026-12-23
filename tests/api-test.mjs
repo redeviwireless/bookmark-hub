@@ -55,9 +55,45 @@ console.log('PASS: directory fields, rich guest posts, link/image limits, featur
 // Ad assets are present on real content pages but absent from error pages.
 for (const html of [dp, gp]) {
   assert.match(html, /src="\/ads\.js"/);
-  assert.match(html, /data-ad="leaderboard"/);
+  assert.match(html, /class="ad-placement ad-banner/);
+  assert.match(html, /property="og:image" content="https:\/\/bookmark-hub\.netlify\.app\/logo-512\.png"/);
   assert.match(html, /data-ad="native"/);
 }
 const notFound = await (await pub(new Request('https://x.test/not-found-for-ad-test'))).text();
 assert.doesNotMatch(notFound, /src="\/ads\.js"|data-ad=/);
 console.log('PASS: ads on dynamic listing and post pages, not error pages.');
+
+// Additional labelled banner placements, long article boundaries, and sitemap isolation.
+const paragraphs = Array.from({length:6}, (_,i)=>`<p>Paragraph ${i+1}: ${'useful original content '.repeat(12)}</p>`).join('');
+const longPost=await call('/bookmarks',{method:'POST',token,body:{...guest,slug:'long-post-with-ad',description:paragraphs}});
+assert.equal(longPost.status,201);
+const longHtml=await (await pub(new Request('https://x.test/long-post-with-ad'))).text();
+assert.match(longHtml,/ad-banner-small/);assert.match(longHtml,/ad-banner-medium/);
+assert.ok(longHtml.indexOf('Paragraph 3') < longHtml.indexOf('ad-banner-medium'));
+assert.ok(longHtml.indexOf('ad-banner-medium') < longHtml.indexOf('Paragraph 4'));
+assert.doesNotMatch(sitemap,/a6576c2b388cd380bac6c2a21de5d221|<script|ad-banner/);
+const {readFile}=await import('node:fs/promises');
+for(const file of ['index.html','directories.html','guest-posts.html']){
+  const html=await readFile(new URL('../public/'+file,import.meta.url),'utf8');
+  assert.equal((html.match(/class="ad-placement ad-banner /g)||[]).length,3);
+  assert.match(html,/logo-512\.png/);
+  assert.match(html,/76f6b88ef8453f3e2ca1d0a96b9e048f/);
+  assert.match(html,/a6576c2b388cd380bac6c2a21de5d221/);
+}
+console.log('PASS: banner sizes, logo metadata, long-article placement, sitemap isolation.');
+
+// The sponsor is an explicit link, and ad-block detection never affects XML.
+const sponsorUrl='https://arwf.org/4/1509562aa713929649a1a1b44c144a9c';
+for (const html of [dp,gp]) {
+  assert.match(html,/src="\/access-check\.js"/);
+  assert.ok(html.includes(sponsorUrl));
+  assert.match(html,/rel="sponsored nofollow noopener noreferrer"/);
+}
+assert.doesNotMatch(sitemap,/arwf\.org|access-check\.js/);
+assert.doesNotMatch(notFound,/arwf\.org|access-check\.js/);
+for(const file of ['index.html','directories.html','guest-posts.html']){
+ const html=await readFile(new URL('../public/'+file,import.meta.url),'utf8');
+ assert.equal(html.split(sponsorUrl).length-1,1);
+ assert.match(html,/src="\/access-check\.js"/);
+}
+console.log('PASS: optional sponsor links and access checks on content pages only.');

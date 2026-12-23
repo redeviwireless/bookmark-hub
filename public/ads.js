@@ -21,18 +21,7 @@
       const el = document.createElement('script'); el.async = true; el.fetchPriority = 'high';
       el.dataset.cfasync = 'false'; el.src = 'https://bicea.org/21/' + nativeId;
       slot.append(el);
-    } else {
-      const wide = slot.dataset.ad === 'leaderboard';
-      const key = wide ? 'dca647639c57e7fc5d9501a67adf3fea' : 'e6a0be927dd5e4e48ff8443d682d4a9c';
-      const width = wide ? 728 : 160, height = wide ? 90 : 600;
-      // Isolate the two atOptions globals and document.write-based banner scripts.
-      const frame = document.createElement('iframe');
-      frame.title = 'Advertisement'; frame.width = width; frame.height = height;
-      frame.style.cssText = 'display:block;border:0;overflow:hidden'; frame.scrolling = 'no';
-      frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden}</style></head><body>' +
-        '<script>var atOptions={key:"' + key + '",format:"iframe",height:' + height + ',width:' + width + ',params:{}};<\/script>' +
-        '<script data-cfasync="false" src="https://bicea.org/22/' + key + '"><\/script></body></html>';
-      slot.append(frame);
+
     }
   }
   let observer;
@@ -51,7 +40,7 @@
       if (entry.isIntersecting) { mount(entry.target); if (entry.target.dataset.adLoaded) observer.unobserve(entry.target); }
     }), {rootMargin:'150px'});
     watchSlots();
-    // Creation modal is injected by app.js; also observes it when it becomes visible.
+    // Observe any native slots added by the application.
     new MutationObserver(() => watchSlots()).observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['class']});
     window.addEventListener('resize', watchSlots, {passive:true});
   }
