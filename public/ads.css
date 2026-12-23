@@ -20,3 +20,9 @@
 .form-sponsored{margin:36px auto 8px;padding:16px 0;border-top:1px solid #e7ebe3;text-align:center;font:12px/1.6 Arial,sans-serif}
 .form-sponsored span{display:block;color:#778078;font-size:11px;margin-bottom:6px}
 .form-sponsored a{color:#2b694c;text-decoration:underline}
+
+/* Empty provider slots retain enough height to be observed inside scrollable dialogs. */
+.form-ad-slot{display:block;width:min(100%,320px);min-height:52px;margin:36px auto;padding:18px 0;border-top:1px solid #e7ebe3;border-bottom:1px solid #e7ebe3;overflow:visible}
+.form-ad-slot[data-ad-size="medium"]{width:min(100%,300px)}
+.form-ad-slot iframe{max-width:100%;margin:0 auto}
+.auth-ad-slot{margin-top:40px}

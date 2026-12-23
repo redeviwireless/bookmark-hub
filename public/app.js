@@ -62,7 +62,7 @@ $('#submitMount').innerHTML = `
       <textarea name="excerpt" id="dirExcerptInput" maxlength="200" rows="2" placeholder="One or two sentences used on the listing card and as the page's search description. Leave empty to use the start of your description."></textarea></label>
   </fieldset>
 
-  <div class="form-ad-target" id="submitAdTarget"></div>
+  <div class="ad-placement ad-banner form-ad-slot" data-ad="banner" data-ad-size="medium" aria-label="Advertisement"><span class="ad-label">Advertisement</span></div>
 
   <div class="editor-head"><span id="descriptionLabel" class="editor-label">Description</span><span class="label-hint" id="contentCount"></span></div>
   <div class="editor-toolbar" role="toolbar" aria-label="Text formatting" id="editorToolbar">
@@ -100,6 +100,8 @@ $('#submitMount').innerHTML = `
 
   <fieldset class="sub" data-guest><div class="editor-stats" id="editorStats"></div></fieldset>
 
+  <div class="ad-placement ad-banner form-ad-slot" data-ad="banner" data-ad-size="small" aria-label="Advertisement"><span class="ad-label">Advertisement</span></div>
+
   <label>Category <span class="label-hint">Optional</span><input name="category" maxlength="80" placeholder="e.g. Marketing"></label>
   <label><span id="keywordLabel">Keywords</span> <span class="label-hint">Press Enter or comma to add</span><input id="keywordInput" placeholder="e.g. artisan, local, handmade"><div class="keyword-pills" id="keywordPills"></div></label>
   <label>Your bookmark link <span class="label-hint">Clean, memorable &amp; unique</span><div class="slug-field"><span id="slugPrefix">bookmark-hub.netlify.app/</span><input id="slugInput" name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="100" placeholder="your-page-name"><span class="slug-status" id="slugStatus">Auto</span></div></label>
@@ -125,24 +127,8 @@ function slugify(x) {
 function shortDate(v) {
   try { return new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric' }).format(new Date(v)); } catch { return ''; }
 }
-// Reuse the page's single native unit: the provider identifies it by a fixed ID.
-// Never create duplicate provider containers or force an ad refresh.
-const nativeAd = document.querySelector('main [data-ad="native"]');
-const nativeAdHome = document.createComment('native ad home');
-if (nativeAd) nativeAd.before(nativeAdHome);
-function openModal(id) {
-  const modal = $(id);
-  modal.classList.remove('hidden');
-  document.body.style.overflow = 'hidden';
-  const target = modal.querySelector('.form-ad-target');
-  if (target && nativeAd) target.append(nativeAd);
-}
-function closeModal(id) {
-  const modal = $(id);
-  if (nativeAd && modal.contains(nativeAd) && nativeAdHome.parentNode) nativeAdHome.after(nativeAd);
-  modal.classList.add('hidden');
-  document.body.style.overflow = '';
-}
+function openModal(id) { $(id).classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+function closeModal(id) { $(id).classList.add('hidden'); document.body.style.overflow = ''; }
 
 /* ---------- navigation / auth UI ---------- */
 function bindOpeners() {

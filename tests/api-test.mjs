@@ -75,7 +75,8 @@ assert.doesNotMatch(sitemap,/a6576c2b388cd380bac6c2a21de5d221|<script|ad-banner/
 const {readFile}=await import('node:fs/promises');
 for(const file of ['index.html','directories.html','guest-posts.html']){
   const html=await readFile(new URL('../public/'+file,import.meta.url),'utf8');
-  assert.equal((html.match(/class="ad-placement ad-banner /g)||[]).length,3);
+  assert.equal((html.match(/class="ad-placement ad-banner ad-banner-/g)||[]).length,3);
+  assert.match(html, /class="ad-placement ad-banner form-ad-slot auth-ad-slot" data-ad="banner" data-ad-size="small"/);
   assert.match(html,/logo-512\.png/);
   assert.match(html,/76f6b88ef8453f3e2ca1d0a96b9e048f/);
   assert.match(html,/a6576c2b388cd380bac6c2a21de5d221/);
@@ -93,7 +94,19 @@ assert.doesNotMatch(sitemap,/arwf\.org|access-check\.js/);
 assert.doesNotMatch(notFound,/arwf\.org|access-check\.js/);
 for(const file of ['index.html','directories.html','guest-posts.html']){
  const html=await readFile(new URL('../public/'+file,import.meta.url),'utf8');
- assert.equal(html.split(sponsorUrl).length-1,1);
+ assert.equal(html.split(sponsorUrl).length-1,file === "index.html" ? 0 : 1);
  assert.match(html,/src="\/access-check\.js"/);
 }
 console.log('PASS: optional sponsor links and access checks on content pages only.');
+
+const appJs = await readFile(new URL('../public/app.js',import.meta.url),'utf8');
+assert.equal((appJs.match(/class="ad-placement ad-banner form-ad-slot" data-ad="banner"/g)||[]).length, 2);
+assert.doesNotMatch(appJs, /nativeAdHome|target\.append\(nativeAd\)/);
+console.log('PASS: independent form ad slots and native ad not moved.');
+
+const homeHtml=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
+assert.ok(homeHtml.indexOf('data-placement="homepage-top"') < homeHtml.indexOf('<section class="hero"'));
+assert.ok(homeHtml.indexOf('data-placement="after-hero"') > homeHtml.indexOf('<section class="hero"'));
+assert.ok(homeHtml.indexOf('data-placement="after-hero"') < homeHtml.indexOf('<section class="photo-feature section-wrap">'));
+assert.doesNotMatch(homeHtml, /class="sponsor-note"/);
+console.log('PASS: homepage top and post-hero placements, standalone sponsor removed.');
